@@ -26,6 +26,9 @@ export async function POST(req: Request) {
     const apiKey = process.env.GROQ_API_KEY;
     const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 
+    const normalizedMsg = lastUserMessage.trim().toLowerCase().replace(/[!.,?]+$/g, '');
+    const isGreetingOnly = /^(hi|hello|hey|good morning|good afternoon|good evening|mingalaba|thanks|thank you|ok|okay)$/i.test(normalizedMsg);
+
     // Fetch active doctors and insurance from database
     const [doctors, insuranceList] = await Promise.all([
       fetchDoctors({ includeOnLeave: false }),
@@ -53,9 +56,9 @@ export async function POST(req: Request) {
     const discount = Math.round((fee * insuranceCoverage) / 100);
     const finalFee = Math.max(0, fee - discount);
 
-    const systemPrompt = `You are the FITP Clinic AI Concierge and Medical Triage Assistant.
-Triage patient symptoms into appropriate clinical specialties (Cardiology, Pediatrics, Neurology, Orthopedics, General Medicine).
-Be empathetic, concise, and structured. Always recommend the department, doctor, slot, and insurance co-pay clearly.
+    const systemPrompt = `You are the MediHub Clinic AI Concierge and Medical Triage Assistant.
+If the user only says a greeting (like "hello" or "hi"), greet them warmly and ask what symptoms or health concern they are experiencing—do NOT recommend a doctor yet.
+Once the user describes symptoms, triage them into appropriate clinical specialties (Cardiology, Pediatrics, Neurology, Orthopedics, General Medicine), and recommend the department, doctor, slot, and insurance co-pay clearly.
 CRITICAL: DO NOT use markdown tables (no '|' characters) or markdown headers (no '#' characters) in your response. Instead, format your output as a simple conversational list or plain text paragraphs so it is easy for a human to read.`;
 
     let content: string | null = null;
@@ -94,7 +97,10 @@ CRITICAL: DO NOT use markdown tables (no '|' characters) or markdown headers (no
     }
 
     if (!content) {
-      content = `Based on your described symptoms, our AI Clinical Triage recommends consulting our **${dept}** department.
+      if (isGreetingOnly) {
+        content = 'Hello! Welcome to **MediHub**. Please tell me what symptoms or health concerns you are experiencing (for example: chest pain, headache, fever, or child check-up), and I will match you with the right specialist.';
+      } else {
+        content = `Based on your described symptoms, our AI Clinical Triage recommends consulting our **${dept}** department.
 
 🔍 **Agentic Clinical Reasoning & Database Match:**
 • **Recommended Specialty**: ${dept}
@@ -105,22 +111,25 @@ CRITICAL: DO NOT use markdown tables (no '|' characters) or markdown headers (no
 • **Your Out-of-Pocket Co-Pay**: **${finalFee.toLocaleString()} MMK**
 
 Would you like to proceed with this specialist slot and complete your booking reservation?`;
+      }
       source = 'clinical-rules-engine';
     }
 
     return NextResponse.json({
       content,
       source,
-      metadata: {
-        department: dept,
-        doctorId: matchedDoctor?.id,
-        doctorName,
-        slot,
-        standardFee: fee,
-        insuranceDiscount: discount,
-        estimatedCoPay: finalFee,
-        source,
-      },
+      metadata: isGreetingOnly
+        ? undefined
+        : {
+            department: dept,
+            doctorId: matchedDoctor?.id,
+            doctorName,
+            slot,
+            standardFee: fee,
+            insuranceDiscount: discount,
+            estimatedCoPay: finalFee,
+            source,
+          },
     });
   } catch (error: any) {
     console.error('Error in AI triage route:', error);

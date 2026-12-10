@@ -51,7 +51,7 @@ export function AITriageConcierge({ isOpen, onClose, onBookSuccess, onSelectDoct
       id: 'msg-welcome',
       role: 'assistant',
       content:
-        'Hello! I am your **FITP AI Clinical Concierge**. Please describe your symptoms or health concern in plain English or Burmese. I will analyze your case, match you to the right specialist, and check live slot availability.',
+        'Hello! I am your **MediHub AI Clinical Concierge**. Please describe your symptoms or health concern in plain English or Burmese. I will analyze your case, match you to the right specialist, and check live slot availability.',
     },
   ]);
   const [input, setInput] = useState('');
@@ -208,7 +208,7 @@ export function AITriageConcierge({ isOpen, onClose, onBookSuccess, onSelectDoct
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-extrabold tracking-tight text-[#1C2A21]">
-                  FITP AI Clinical Concierge
+                  MediHub AI Clinical Concierge
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#5A7C65]/10 text-[#2F4838]">
                   Agentic Triage
