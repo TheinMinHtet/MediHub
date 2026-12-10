@@ -205,7 +205,12 @@ function PatientContent() {
   // Doctor avatar dynamic resolver
   const getDoctorAvatar = (doc?: Doctor | null): string => {
     if (!doc) return '/images/doctors/dr-jenkins.jpg';
-    if (doc.photoUrl && doc.photoUrl.startsWith('/')) return doc.photoUrl;
+    if (
+      doc.photoUrl &&
+      (doc.photoUrl.startsWith('/') || doc.photoUrl.startsWith('http://') || doc.photoUrl.startsWith('https://'))
+    ) {
+      return doc.photoUrl;
+    }
     const text = `${doc.name || ''} ${doc.department || ''} ${doc.specialization || ''} ${doc.id || ''}`.toLowerCase();
     if (text.includes('pediatric') || text.includes('child') || text.includes('chen') || text.includes('aung min')) {
       return '/images/doctors/dr-chen.jpg';

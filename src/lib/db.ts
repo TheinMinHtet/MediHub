@@ -758,6 +758,7 @@ export async function createDoctor(doctor: {
   consultationFee: number;
   sessionCapacity: number;
   availableSlots: string[];
+  photoUrl?: string;
 }): Promise<Doctor> {
   const { data, error } = await supabase
     .from('doctors')
@@ -770,6 +771,7 @@ export async function createDoctor(doctor: {
         consultation_fee: doctor.consultationFee,
         session_capacity: doctor.sessionCapacity,
         available_slots: doctor.availableSlots,
+        photo_url: doctor.photoUrl?.trim() || null,
         status: 'Active',
       },
     ])
@@ -796,6 +798,7 @@ export async function updateDoctor(doctor: Doctor): Promise<Doctor> {
       consultation_fee: doctor.consultationFee,
       session_capacity: doctor.sessionCapacity,
       available_slots: doctor.availableSlots,
+      photo_url: doctor.photoUrl?.trim() || null,
       status: doctor.status,
     })
     .eq('id', doctor.id)

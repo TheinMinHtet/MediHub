@@ -45,7 +45,8 @@ export default function DoctorManagementPage() {
     licenseNumber: '',
     consultationFee: 30000,
     sessionCapacity: 8,
-    slots: '09:00 AM - 09:30 AM, 10:00 AM - 10:30 AM',
+    slots: '09:00 AM - 12:00 PM (10), 01:00 PM - 03:00 PM (7)',
+    photoUrl: '',
   });
 
   const handleRegisterDoctor = async (e: React.FormEvent) => {
@@ -62,6 +63,7 @@ export default function DoctorManagementPage() {
         consultationFee: Number(formData.consultationFee),
         sessionCapacity: Number(formData.sessionCapacity),
         availableSlots: formData.slots.split(',').map((s) => s.trim()).filter(Boolean),
+        photoUrl: formData.photoUrl.trim() || undefined,
       });
       setDoctors((prev) => [newDoctor, ...prev]);
       setIsModalOpen(false);
@@ -72,7 +74,8 @@ export default function DoctorManagementPage() {
         licenseNumber: '',
         consultationFee: 30000,
         sessionCapacity: 8,
-        slots: '09:00 AM - 09:30 AM, 10:00 AM - 10:30 AM',
+        slots: '09:00 AM - 12:00 PM (10), 01:00 PM - 03:00 PM (7)',
+        photoUrl: '',
       });
     } catch (err: any) {
       console.error('Failed to create doctor in database:', err);
@@ -174,9 +177,17 @@ export default function DoctorManagementPage() {
               {/* Top Row: Name & Status */}
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-[#EBF2ED] text-[#2F4838] flex items-center justify-center font-bold text-base shadow-xs">
-                    {doc.name.replace('Dr. ', '').charAt(0)}
-                  </div>
+                  {doc.photoUrl ? (
+                    <img
+                      src={doc.photoUrl}
+                      alt={doc.name}
+                      className="w-12 h-12 rounded-xl object-cover shadow-xs border border-[#E0E7E1] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-[#EBF2ED] text-[#2F4838] flex items-center justify-center font-bold text-base shadow-xs shrink-0">
+                      {doc.name.replace('Dr. ', '').charAt(0)}
+                    </div>
+                  )}
                   <div>
                     <h3 className="font-bold text-base text-[#1C2A21]">{doc.name}</h3>
                     <p className="text-xs font-semibold text-[#5A7C65]">{doc.specialization} • {doc.department}</p>
@@ -348,6 +359,19 @@ export default function DoctorManagementPage() {
 
           <div>
             <label className="block text-xs font-bold text-[#1C2A21] uppercase mb-1">
+              Doctor Image URL (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder="https://... or /images/doctors/dr-chen.jpg"
+              value={formData.photoUrl}
+              onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
+              className="w-full px-3 py-2 bg-white border border-[#E0E7E1] rounded-xl text-sm focus:ring-2 focus:ring-[#5A7C65]/20 focus:border-[#5A7C65] outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#1C2A21] uppercase mb-1">
               Available Consultation Time Slots (Comma Separated)
             </label>
             <input
@@ -358,7 +382,7 @@ export default function DoctorManagementPage() {
               className="w-full px-3 py-2 bg-white border border-[#E0E7E1] rounded-xl text-sm focus:ring-2 focus:ring-[#5A7C65]/20 focus:border-[#5A7C65] outline-none"
             />
             <p className="text-[11px] text-[#829688] mt-1">
-              Example: 09:00 AM - 09:30 AM, 10:00 AM - 10:30 AM, 02:00 PM - 02:30 PM
+              Example: 09:00 AM - 12:00 PM (10), 01:00 PM - 03:00 PM (7)
             </p>
           </div>
 
@@ -455,6 +479,19 @@ export default function DoctorManagementPage() {
 
             <div>
               <label className="block text-xs font-bold text-[#1C2A21] uppercase mb-1">
+                Doctor Image URL (Optional)
+              </label>
+              <input
+                type="text"
+                value={editingDoctor.photoUrl || ''}
+                onChange={(e) => setEditingDoctor({ ...editingDoctor, photoUrl: e.target.value })}
+                placeholder="https://... or /images/doctors/dr-chen.jpg"
+                className="w-full px-3 py-2 bg-white border border-[#E0E7E1] rounded-xl text-sm focus:ring-2 focus:ring-[#5A7C65]/20 focus:border-[#5A7C65] outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#1C2A21] uppercase mb-1">
                 Available Slots (Comma Separated)
               </label>
               <input
@@ -469,6 +506,9 @@ export default function DoctorManagementPage() {
                 }
                 className="w-full px-3 py-2 bg-white border border-[#E0E7E1] rounded-xl text-sm focus:ring-2 focus:ring-[#5A7C65]/20 focus:border-[#5A7C65] outline-none"
               />
+              <p className="text-[11px] text-[#829688] mt-1">
+                Example: 09:00 AM - 12:00 PM (10), 01:00 PM - 03:00 PM (7)
+              </p>
             </div>
 
             <div className="flex justify-end gap-3 pt-3 border-t border-[#E0E7E1]">
