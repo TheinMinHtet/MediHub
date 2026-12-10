@@ -12,13 +12,14 @@ import {
   AlertCircle,
   FileBadge,
   Edit2,
-  Calendar
+  Calendar,
+  Trash2
 } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Modal } from '@/components/shared/Modal';
 import { Doctor } from '@/lib/types';
-import { fetchDoctors, createDoctor, updateDoctor, updateDoctorStatus } from '@/lib/db';
+import { fetchDoctors, createDoctor, updateDoctor, updateDoctorStatus, deleteDoctor } from '@/lib/db';
 
 export default function DoctorManagementPage() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -119,6 +120,18 @@ export default function DoctorManagementPage() {
     } catch (err: any) {
       console.error('Failed to update doctor status in DB:', err);
       setErrorMessage(err.message || 'Failed to update doctor status.');
+    }
+  };
+
+  const handleDeleteDoctor = async (doc: Doctor) => {
+    if (!window.confirm(`Remove ${doc.name} from the active doctor directory?`)) return;
+    setErrorMessage(null);
+    try {
+      await deleteDoctor(doc.id);
+      setDoctors((prev) => prev.filter((d) => d.id !== doc.id));
+    } catch (err: any) {
+      console.error('Failed to remove doctor:', err);
+      setErrorMessage(err.message || 'Failed to remove doctor.');
     }
   };
 
@@ -239,7 +252,7 @@ export default function DoctorManagementPage() {
             </div>
 
             {/* Bottom Actions */}
-            <div className="mt-5 pt-4 border-t border-[#F5F7F5] flex items-center justify-between">
+            <div className="mt-5 pt-4 border-t border-[#F5F7F5] flex items-center justify-between gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={() => handleOpenEdit(doc)}
@@ -248,12 +261,24 @@ export default function DoctorManagementPage() {
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>Configure Slots &amp; Fees</span>
               </button>
-              <button
-                onClick={() => toggleStatus(doc.id)}
-                className="text-xs font-semibold text-[#829688] hover:text-[#1C2A21]"
-              >
-                {doc.status === 'Active' ? 'Mark On Leave' : 'Mark Active'}
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => toggleStatus(doc.id)}
+                  className="text-xs font-semibold text-[#829688] hover:text-[#1C2A21]"
+                >
+                  {doc.status === 'Active' ? 'Mark On Leave' : 'Mark Active'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteDoctor(doc)}
+                  className="text-xs font-semibold text-[#829688] hover:text-[#9E3E34] flex items-center gap-1 transition-colors"
+                  title="Remove doctor"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Remove</span>
+                </button>
+              </div>
             </div>
           </div>
         ))}

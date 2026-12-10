@@ -819,6 +819,21 @@ export async function updateDoctorStatus(id: string, status: 'Active' | 'On Leav
   }
 }
 
+export async function deleteDoctor(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('doctors')
+    .update({
+      is_active: false,
+      status: 'Inactive',
+      deleted_at: new Date().toISOString(),
+    })
+    .eq('id', id);
+
+  if (error) {
+    throw new Error(`Failed to remove doctor: ${error.message}`);
+  }
+}
+
 export async function createInsuranceProvider(provider: {
   name: string;
   coveragePercentage: number;
