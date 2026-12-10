@@ -393,6 +393,19 @@ export default function DoctorManagementPage() {
               onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
               className="w-full px-3 py-2 bg-white border border-[#E0E7E1] rounded-xl text-sm focus:ring-2 focus:ring-[#5A7C65]/20 focus:border-[#5A7C65] outline-none"
             />
+            {formData.photoUrl.trim() && (
+              <div className="mt-2 flex items-center gap-2 text-[11px] text-[#617467]">
+                <img
+                  src={formData.photoUrl.trim()}
+                  alt="Preview"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                  className="w-8 h-8 rounded-lg object-cover border border-[#E0E7E1]"
+                />
+                <span>Use a direct image URL (.jpg, .png, .webp) or /images/doctors/...</span>
+              </div>
+            )}
           </div>
 
           <div>
@@ -513,6 +526,19 @@ export default function DoctorManagementPage() {
                 placeholder="https://... or /images/doctors/dr-chen.jpg"
                 className="w-full px-3 py-2 bg-white border border-[#E0E7E1] rounded-xl text-sm focus:ring-2 focus:ring-[#5A7C65]/20 focus:border-[#5A7C65] outline-none"
               />
+              {editingDoctor.photoUrl?.trim() && (
+                <div className="mt-2 flex items-center gap-2 text-[11px] text-[#617467]">
+                  <img
+                    src={editingDoctor.photoUrl.trim()}
+                    alt="Preview"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="w-8 h-8 rounded-lg object-cover border border-[#E0E7E1]"
+                  />
+                  <span>Use a direct image URL (.jpg, .png, .webp) or /images/doctors/...</span>
+                </div>
+              )}
             </div>
 
             <div>

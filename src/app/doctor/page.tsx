@@ -16,7 +16,9 @@ import {
   Ticket,
   User,
   ChevronDown,
-  Activity
+  Activity,
+  RotateCcw,
+  SkipForward
 } from 'lucide-react';
 import { Appointment, Doctor } from '@/lib/types';
 import { fetchAppointments, checkInAppointment, fetchDoctors, updateAppointmentStatus } from '@/lib/db';
@@ -30,7 +32,7 @@ export default function DoctorQueuePage() {
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>('11111111-1111-1111-1111-111111111111');
   const [selectedDate, setSelectedDate] = useState<'TODAY' | 'ALL'>('TODAY');
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Checked-In' | 'In-Consultation' | 'Completed' | 'Scheduled'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Checked-In' | 'In-Consultation' | 'Completed' | 'Scheduled' | 'Absent'>('ALL');
   const [isProcessingId, setIsProcessingId] = useState<string | null>(null);
   const [skipConfirmId, setSkipConfirmId] = useState<string | null>(null);
 
@@ -108,18 +110,24 @@ export default function DoctorQueuePage() {
       apt.nrc.toLowerCase().includes(q) ||
       matchesToken;
 
-    const matchesStatus = statusFilter === 'ALL' ? true : apt.attendanceStatus === statusFilter;
+    const matchesStatus =
+      statusFilter === 'ALL'
+        ? true
+        : statusFilter === 'Absent'
+        ? apt.attendanceStatus === 'Absent' || apt.attendanceStatus === 'Absent/No-Show'
+        : apt.attendanceStatus === statusFilter;
 
     return (q ? matchesQuery : true) && matchesStatus;
   });
 
-  // Sort: In-Consultation first, then Checked-In (by tokenNumber asc 1, 2, 3...), then Scheduled, then Completed
+  // Sort: In-Consultation first, then Checked-In (by tokenNumber asc 1, 2, 3...), then Scheduled, then Completed, then Skipped
   const sortedAppointments = [...filteredAppointments].sort((a, b) => {
     const order: Record<string, number> = {
       'In-Consultation': 0,
       'Checked-In': 1,
       'Scheduled': 2,
       'Completed': 3,
+      'Absent': 4,
       'Absent/No-Show': 4
     };
     const orderDiff = (order[a.attendanceStatus] || 99) - (order[b.attendanceStatus] || 99);
@@ -143,12 +151,31 @@ export default function DoctorQueuePage() {
   };
 
   const handleSkipPatient = async (id: string) => {
+    setIsProcessingId(id);
     try {
       await updateAppointmentStatus(id, 'Absent');
       setAppointments(prev => prev.map(a => a.id === id ? { ...a, attendanceStatus: 'Absent' } : a));
       setSkipConfirmId(null);
+      window.dispatchEvent(new Event('opd_appointments_updated'));
+      new BroadcastChannel('opd_channel').postMessage('opd_appointments_updated');
     } catch (err) {
       console.error('Failed to skip patient:', err);
+    } finally {
+      setIsProcessingId(null);
+    }
+  };
+
+  const handleRetakePatient = async (id: string) => {
+    setIsProcessingId(id);
+    try {
+      await updateAppointmentStatus(id, 'Checked-In');
+      setAppointments(prev => prev.map(a => a.id === id ? { ...a, attendanceStatus: 'Checked-In' } : a));
+      window.dispatchEvent(new Event('opd_appointments_updated'));
+      new BroadcastChannel('opd_channel').postMessage('opd_appointments_updated');
+    } catch (err) {
+      console.error('Failed to retake patient:', err);
+    } finally {
+      setIsProcessingId(null);
     }
   };
 
@@ -254,27 +281,50 @@ export default function DoctorQueuePage() {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch gap-3 w-full sm:w-auto mt-4 sm:mt-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto mt-4 lg:mt-0 shrink-0">
               {nextPatient.attendanceStatus !== 'In-Consultation' && (
                 skipConfirmId === nextPatient.id ? (
-                  <div className="flex flex-wrap items-center justify-center gap-2 bg-[#FEE2E2] p-3 sm:px-4 sm:py-2 rounded-xl shadow-lg border border-[#FCA5A5] animate-in fade-in zoom-in duration-200 w-full sm:w-auto">
-                    <span className="text-xs font-bold text-[#991B1B] mr-2">Skip this patient?</span>
-                    <button onClick={() => setSkipConfirmId(null)} className="px-3 py-2 bg-white text-[#991B1B] text-xs font-bold rounded-lg hover:bg-gray-50 border border-[#FCA5A5] transition-colors">Cancel</button>
-                    <button onClick={() => handleSkipPatient(nextPatient.id)} className="px-3 py-2 bg-[#991B1B] text-white text-xs font-bold rounded-lg hover:bg-[#7F1D1D] transition-colors shadow-sm">Yes, Skip</button>
+                  <div className="flex items-center justify-between sm:justify-center gap-2 bg-[#FEE2E2] px-3.5 py-2.5 rounded-xl shadow-lg border border-[#FCA5A5] animate-in fade-in zoom-in duration-200 whitespace-nowrap shrink-0">
+                    <span className="text-xs font-bold text-[#991B1B]">Skip patient?</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSkipConfirmId(null)}
+                        className="px-2.5 py-1.5 bg-white text-[#991B1B] text-xs font-bold rounded-lg hover:bg-gray-50 border border-[#FCA5A5] transition-colors"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isProcessingId === nextPatient.id}
+                        onClick={() => handleSkipPatient(nextPatient.id)}
+                        className="px-2.5 py-1.5 bg-[#991B1B] text-white text-xs font-bold rounded-lg hover:bg-[#7F1D1D] transition-colors shadow-xs disabled:opacity-50"
+                      >
+                        Yes, Skip
+                      </button>
+                    </div>
                   </div>
                 ) : (
-                  <button 
-                    onClick={() => setSkipConfirmId(nextPatient.id)} 
-                    className="px-4 sm:px-6 py-3 sm:py-4 bg-[#3D5A47] hover:bg-[#2F4838] text-[#CFDDD2] hover:text-white text-sm font-bold rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2"
-                    title="Mark patient as Absent / No-Show"
+                  <button
+                    type="button"
+                    onClick={() => setSkipConfirmId(nextPatient.id)}
+                    className="px-5 py-3.5 bg-[#2F4838] hover:bg-[#3D5A47] border border-[#5A7C65]/50 text-[#EBF2ED] hover:text-white text-sm font-bold rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+                    title="Temporarily skip patient if they did not hear their call"
                   >
-                    Skip Patient
+                    <SkipForward className="w-4 h-4" />
+                    <span>Skip Patient</span>
                   </button>
                 )
               )}
-              <button onClick={() => handleBeginConsultation(nextPatient.id, nextPatient.attendanceStatus)} className={`px-4 sm:px-8 py-3 sm:py-4 text-[#1C2A21] text-sm font-black rounded-xl shadow-lg transition-transform hover:-translate-y-1 flex items-center justify-center gap-3 ${nextPatient.attendanceStatus === 'In-Consultation' ? 'bg-amber-400 hover:bg-amber-300' : 'bg-white hover:bg-[#F5F7F5]'}`}>
+              <button
+                type="button"
+                onClick={() => handleBeginConsultation(nextPatient.id, nextPatient.attendanceStatus)}
+                className={`px-6 py-3.5 text-[#1C2A21] text-sm font-black rounded-xl shadow-lg transition-transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5 whitespace-nowrap shrink-0 ${
+                  nextPatient.attendanceStatus === 'In-Consultation' ? 'bg-amber-400 hover:bg-amber-300' : 'bg-white hover:bg-[#F5F7F5]'
+                }`}
+              >
                 <span>{nextPatient.attendanceStatus === 'In-Consultation' ? 'Resume Consultation' : 'Begin Consultation'}</span>
-                <ArrowRight className="w-5 h-5" />
+                <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -321,7 +371,7 @@ export default function DoctorQueuePage() {
       {/* Modern Roster Controls */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-2 p-1.5 bg-white border border-[#E0E7E1] rounded-xl shadow-sm w-full sm:w-auto overflow-x-auto">
-          {(['ALL', 'Scheduled', 'Checked-In', 'In-Consultation', 'Completed'] as const).map((status) => (
+          {(['ALL', 'Scheduled', 'Checked-In', 'In-Consultation', 'Completed', 'Absent'] as const).map((status) => (
             <button
               key={status}
               onClick={() => setStatusFilter(status)}
@@ -331,9 +381,13 @@ export default function DoctorQueuePage() {
                   : 'text-[#617467] hover:bg-[#F5F7F5]'
               }`}
             >
-              {status === 'ALL' ? 'All' : status === 'In-Consultation' ? 'In Consultation' : status === 'Scheduled' ? 'Pending' : status}
+              {status === 'ALL' ? 'All' : status === 'In-Consultation' ? 'In Consultation' : status === 'Scheduled' ? 'Pending' : status === 'Absent' ? 'Skipped' : status}
               <span className={`ml-2 px-1.5 py-0.5 rounded-md text-[10px] ${statusFilter === status ? 'bg-white/20' : 'bg-[#E0E7E1]'}`}>
-                {status === 'ALL' ? doctorAppointments.length : doctorAppointments.filter(a => a.attendanceStatus === status).length}
+                {status === 'ALL'
+                  ? doctorAppointments.length
+                  : status === 'Absent'
+                  ? doctorAppointments.filter(a => a.attendanceStatus === 'Absent' || a.attendanceStatus === 'Absent/No-Show').length
+                  : doctorAppointments.filter(a => a.attendanceStatus === status).length}
               </span>
             </button>
           ))}
@@ -379,6 +433,7 @@ export default function DoctorQueuePage() {
             const isCheckedIn = patient.attendanceStatus === 'Checked-In';
             const isCompleted = patient.attendanceStatus === 'Completed';
             const isScheduled = patient.attendanceStatus === 'Scheduled';
+            const isSkipped = patient.attendanceStatus === 'Absent' || patient.attendanceStatus === 'Absent/No-Show';
 
             return (
               <div 
@@ -440,9 +495,10 @@ export default function DoctorQueuePage() {
                       isInConsultation ? 'bg-amber-100 text-amber-800 font-bold border border-amber-300' :
                       isCheckedIn ? 'bg-[#EBF2ED] text-[#1E562F]' :
                       isCompleted ? 'bg-gray-100 text-gray-600' :
+                      isSkipped ? 'bg-rose-50 text-rose-700 border border-rose-200' :
                       'bg-blue-50 text-blue-700'
                     }`}>
-                      {patient.attendanceStatus}
+                      {isSkipped ? 'Skipped' : patient.attendanceStatus}
                     </span>
                   </div>
 
@@ -477,6 +533,17 @@ export default function DoctorQueuePage() {
                         {isProcessingId === patient.id ? 'Wait...' : 'Check In'}
                       </button>
                     </div>
+                  ) : isSkipped ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRetakePatient(patient.id)}
+                      disabled={isProcessingId === patient.id}
+                      className="px-4 py-2 bg-[#EBF2ED] hover:bg-[#5A7C65] text-[#2F4838] hover:text-white border border-[#CFDDD2] text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                      title="Recall skipped patient back into active queue"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{isProcessingId === patient.id ? 'Wait...' : 'Retake'}</span>
+                    </button>
                   ) : null}
                 </div>
               </div>

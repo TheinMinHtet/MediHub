@@ -209,7 +209,10 @@ function PatientContent() {
     if (!doc || failedAvatars[doc.id]) return null;
     if (
       doc.photoUrl &&
-      (doc.photoUrl.startsWith('/') || doc.photoUrl.startsWith('http://') || doc.photoUrl.startsWith('https://'))
+      (doc.photoUrl.startsWith('/') ||
+        doc.photoUrl.startsWith('http://') ||
+        doc.photoUrl.startsWith('https://') ||
+        doc.photoUrl.startsWith('data:image/'))
     ) {
       return doc.photoUrl;
     }
