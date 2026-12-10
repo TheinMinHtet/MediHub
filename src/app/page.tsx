@@ -263,7 +263,7 @@ export default function LandingPage() {
 
           {/* Doctor Cards Grid with Bio & Clinical Background */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {doctors.slice(0, 4).map((doctor, index) => {
+            {doctors.map((doctor, index) => {
               const profileKeys = Object.keys(DOCTOR_PROFILES);
               const fallbackKey = profileKeys[index % profileKeys.length];
               const profile = DOCTOR_PROFILES[doctor.id] || DOCTOR_PROFILES[fallbackKey];
