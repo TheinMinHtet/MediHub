@@ -870,6 +870,18 @@ export async function updateInsuranceProvider(provider: InsuranceProvider): Prom
   };
 }
 
+export async function deleteInsuranceProvider(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('insurance_providers')
+    .update({
+      is_active: false,
+      status: 'Inactive',
+      deleted_at: new Date().toISOString(),
+    })
+    .eq('id', id);
+  if (error) throw new Error(`Failed to remove insurance provider: ${error.message}`);
+}
+
 export async function settleAppointmentPayment(params: {
   appointmentId: string;
   amount: number;

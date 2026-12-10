@@ -23,6 +23,7 @@ import {
   fetchInsuranceProviders, 
   createInsuranceProvider,
   updateInsuranceProvider,
+  deleteInsuranceProvider,
   fetchDiscountRules,
   saveDiscountRule,
   deleteDiscountRule
@@ -157,6 +158,23 @@ export default function InsuranceManagementPage() {
     } catch (err: any) {
       console.error('Failed to delete discount rule:', err);
       setErrorMessage(err.message || 'Failed to deactivate rule.');
+    }
+  };
+
+  const handleDeleteProvider = async (id: string) => {
+    setErrorMessage(null);
+    try {
+      await deleteInsuranceProvider(id);
+      setProviders((prev) => {
+        const next = prev.filter((p) => p.id !== id);
+        if (selectedProviderId === id) {
+          setSelectedProviderId(next[0]?.id || '');
+        }
+        return next;
+      });
+    } catch (err: any) {
+      console.error('Failed to remove insurance provider:', err);
+      setErrorMessage(err.message || 'Failed to remove insurance partner agreement.');
     }
   };
 
@@ -349,7 +367,7 @@ export default function InsuranceManagementPage() {
 
       {/* Insurance Providers Table */}
       <div className="bg-white rounded-2xl border border-[#E0E7E1] shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-[#E0E7E1] flex items-center justify-between">
+        <div className="p-5 border-b border-[#E0E7E1] flex items-center justify-between gap-3 flex-wrap">
           <div>
             <div className="flex items-center gap-2">
               <Building2 className="w-4 h-4 text-[#5A7C65]" />
@@ -357,9 +375,18 @@ export default function InsuranceManagementPage() {
             </div>
             <p className="text-xs text-[#617467] mt-0.5">Corporate sponsors and policy agreements</p>
           </div>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#EBF2ED] text-[#2F4838]">
-            {providers.length} Registered
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#EBF2ED] text-[#2F4838]">
+              {providers.length} Registered
+            </span>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="px-3 py-1.5 bg-[#EBF2ED] text-[#2F4838] hover:bg-[#CFDDD2] text-xs font-bold rounded-xl transition-all flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Agreement</span>
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -370,21 +397,39 @@ export default function InsuranceManagementPage() {
                 <th className="py-3 px-4">Agreement Type</th>
                 <th className="py-3 px-4">Coverage %</th>
                 <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F5F7F5]">
-              {providers.map((p) => (
-                <tr key={p.id} className="hover:bg-[#F5F7F5]/50 transition-colors">
-                  <td className="py-3 px-4 font-bold text-xs text-[#1C2A21]">{p.name}</td>
-                  <td className="py-3 px-4 text-xs text-[#617467]">{p.agreementType}</td>
-                  <td className="py-3 px-4 font-mono font-bold text-xs text-[#5A7C65]">
-                    {p.coveragePercentage}%
-                  </td>
-                  <td className="py-3 px-4">
-                    <StatusBadge status={p.status} />
+              {providers.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-[#829688] text-xs">
+                    No active insurance partner agreements. Click &quot;New Agreement&quot; to add one.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                providers.map((p) => (
+                  <tr key={p.id} className="hover:bg-[#F5F7F5]/50 transition-colors">
+                    <td className="py-3 px-4 font-bold text-xs text-[#1C2A21]">{p.name}</td>
+                    <td className="py-3 px-4 text-xs text-[#617467]">{p.agreementType}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-xs text-[#5A7C65]">
+                      {p.coveragePercentage}%
+                    </td>
+                    <td className="py-3 px-4">
+                      <StatusBadge status={p.status} />
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <button
+                        onClick={() => handleDeleteProvider(p.id)}
+                        className="text-[#829688] hover:text-[#9E3E34] transition-colors p-1 rounded-lg hover:bg-white"
+                        title="Remove agreement"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
