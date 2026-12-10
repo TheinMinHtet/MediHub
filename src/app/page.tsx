@@ -278,8 +278,15 @@ export default function LandingPage() {
                     {/* Doctor Photo */}
                     <div className="aspect-[4/3] w-full relative overflow-hidden bg-[#F5F7F5]">
                       <img
-                        src={profile.image}
+                        src={doctor.photoUrl || profile.image}
                         alt={doctor.name}
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (img.dataset.fallbackApplied !== '1') {
+                            img.dataset.fallbackApplied = '1';
+                            img.src = profile.image;
+                          }
+                        }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       {/* Department Tag */}
