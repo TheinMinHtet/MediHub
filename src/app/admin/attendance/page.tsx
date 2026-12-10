@@ -39,7 +39,7 @@ export default function AttendanceQueuePage() {
   const [statusFilter, setStatusFilter] = useState<'All' | 'Pending' | 'Checked-In' | 'In-Consultation' | 'Completed' | 'Absent'>('All');
   const [selectedReceiptApt, setSelectedReceiptApt] = useState<Appointment | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(() => new Date().toLocaleDateString('en-CA'));
-  const [viewAllDates, setViewAllDates] = useState(false);
+  const [viewAllDates, setViewAllDates] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loadAppointments = () => {
