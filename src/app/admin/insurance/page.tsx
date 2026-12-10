@@ -375,18 +375,9 @@ export default function InsuranceManagementPage() {
             </div>
             <p className="text-xs text-[#617467] mt-0.5">Corporate sponsors and policy agreements</p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#EBF2ED] text-[#2F4838]">
-              {providers.length} Registered
-            </span>
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="px-3 py-1.5 bg-[#EBF2ED] text-[#2F4838] hover:bg-[#CFDDD2] text-xs font-bold rounded-xl transition-all flex items-center gap-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Agreement</span>
-            </button>
-          </div>
+          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#EBF2ED] text-[#2F4838]">
+            {providers.length} Registered
+          </span>
         </div>
 
         <div className="overflow-x-auto">
@@ -404,7 +395,7 @@ export default function InsuranceManagementPage() {
               {providers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-8 text-center text-[#829688] text-xs">
-                    No active insurance partner agreements. Click &quot;New Agreement&quot; to add one.
+                    No active insurance partner agreements. Click &quot;Add Insurance Provider&quot; to add one.
                   </td>
                 </tr>
               ) : (
