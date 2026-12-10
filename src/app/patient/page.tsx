@@ -155,37 +155,38 @@ function PatientContent() {
     return top4;
   }, [doctors, selectedDoctorId]);
 
-  // Compute available slots and capacity
-  const remainingSlots = useMemo(() => {
-    let slots = getRemainingSlots(selectedDoctor.availableSlots, selectedDoctorAppointments);
-    
-    // Filter out past time slots for today
+  const filterFutureSlotsForDate = (slots: string[], dateStr: string) => {
     const today = new Date();
     const yyyy = today.getFullYear();
     const mm = String(today.getMonth() + 1).padStart(2, '0');
     const dd = String(today.getDate()).padStart(2, '0');
     const todayStr = `${yyyy}-${mm}-${dd}`;
 
-    if (selectedDate === todayStr) {
-      const currentHours = today.getHours();
-      const currentMinutes = today.getMinutes();
-      
-      slots = slots.filter(slot => {
-        const startTimeStr = slot.split(' - ')[0];
-        const match = startTimeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
-        if (!match) return true;
-        let h = parseInt(match[1]);
-        const m = parseInt(match[2]);
-        const isPM = match[3].toUpperCase() === 'PM';
-        if (isPM && h !== 12) h += 12;
-        if (!isPM && h === 12) h = 0;
-        
-        if (h > currentHours) return true;
-        if (h === currentHours && m > currentMinutes) return true;
-        return false;
-      });
-    }
-    return slots;
+    if (dateStr !== todayStr) return slots;
+
+    const currentHours = today.getHours();
+    const currentMinutes = today.getMinutes();
+
+    return slots.filter((slot) => {
+      const startTimeStr = slot.split(' - ')[0];
+      const match = startTimeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+      if (!match) return true;
+      let h = parseInt(match[1], 10);
+      const m = parseInt(match[2], 10);
+      const isPM = match[3].toUpperCase() === 'PM';
+      if (isPM && h !== 12) h += 12;
+      if (!isPM && h === 12) h = 0;
+
+      if (h > currentHours) return true;
+      if (h === currentHours && m > currentMinutes) return true;
+      return false;
+    });
+  };
+
+  // Compute available slots and capacity
+  const remainingSlots = useMemo(() => {
+    const slots = getRemainingSlots(selectedDoctor.availableSlots, selectedDoctorAppointments);
+    return filterFutureSlotsForDate(slots, selectedDate);
   }, [selectedDoctor.availableSlots, selectedDoctorAppointments, selectedDate]);
 
   const actualAvailableCount = useMemo(() => {
@@ -1312,9 +1313,35 @@ active consultation token.
       <AITriageConcierge
         isOpen={isAIOpen}
         onClose={() => setIsAIOpen(false)}
-        onSelectDoctorAndProceed={({ doctorId, slot, chiefComplaint }) => {
-          setSelectedDoctorId(doctorId);
-          setSelectedSlot(slot);
+        onSelectDoctorAndProceed={async ({ doctorId, slot, chiefComplaint }) => {
+          const targetDoc = doctors.find((d) => d.id === doctorId) || selectedDoctor;
+          const candidateDates = [selectedDate, ...upcomingDates.filter((d) => d !== selectedDate)];
+
+          let chosenDate = selectedDate;
+          let chosenSlot = slot;
+
+          for (const candidateDate of candidateDates) {
+            try {
+              const apts = await fetchAppointments({ doctorId: targetDoc.id, date: candidateDate });
+              const activeCount = apts.filter((a) => a.attendanceStatus !== 'Absent').length;
+              const openSlots = filterFutureSlotsForDate(
+                getRemainingSlots(targetDoc.availableSlots, apts),
+                candidateDate
+              );
+
+              if (openSlots.length > 0 && activeCount < targetDoc.sessionCapacity) {
+                chosenDate = candidateDate;
+                chosenSlot = openSlots.includes(slot) ? slot : openSlots[0];
+                break;
+              }
+            } catch (err) {
+              console.error('Error checking AI booking availability for date:', candidateDate, err);
+            }
+          }
+
+          setSelectedDoctorId(targetDoc.id);
+          setSelectedDate(chosenDate);
+          setSelectedSlot(chosenSlot);
           setChiefComplaint(chiefComplaint);
           setIsAIOpen(false);
           setStep('intake');

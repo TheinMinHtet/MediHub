@@ -24,6 +24,7 @@ interface Message {
   content: string;
   metadata?: {
     department: string;
+    doctorId?: string;
     doctorName: string;
     slot: string;
     standardFee: number;
@@ -325,7 +326,7 @@ export function AITriageConcierge({ isOpen, onClose, onBookSuccess, onSelectDoct
                           <button
                             type="button"
                             onClick={() => {
-                              const docId = getDoctorIdByDept(msg.metadata!.department);
+                              const docId = msg.metadata!.doctorId || getDoctorIdByDept(msg.metadata!.department);
                               const lastUserMsg =
                                 [...messages].reverse().find((m) => m.role === 'user')?.content ||
                                 'Triaged via AI Concierge: ' + msg.metadata!.department;
