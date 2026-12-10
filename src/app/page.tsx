@@ -66,6 +66,7 @@ const DOCTOR_PROFILES: Record<string, {
 export default function LandingPage() {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   React.useEffect(() => {
     fetchDoctors({ includeOnLeave: true }).then(setDoctors).catch(console.error);
@@ -276,19 +277,28 @@ export default function LandingPage() {
                 >
                   <div>
                     {/* Doctor Photo */}
-                    <div className="aspect-[4/3] w-full relative overflow-hidden bg-[#F5F7F5]">
-                      <img
-                        src={doctor.photoUrl || profile.image}
-                        alt={doctor.name}
-                        onError={(e) => {
-                          const img = e.currentTarget;
-                          if (img.dataset.fallbackApplied !== '1') {
-                            img.dataset.fallbackApplied = '1';
-                            img.src = profile.image;
-                          }
-                        }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
+                    <div className="aspect-[4/3] w-full relative overflow-hidden bg-[#EBF2ED]">
+                      {doctor.photoUrl && !failedImages[doctor.id] ? (
+                        <img
+                          src={doctor.photoUrl}
+                          alt={doctor.name}
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            const seededImage = DOCTOR_PROFILES[doctor.id]?.image;
+                            if (seededImage && img.dataset.fallbackApplied !== '1') {
+                              img.dataset.fallbackApplied = '1';
+                              img.src = seededImage;
+                            } else {
+                              setFailedImages((prev) => ({ ...prev, [doctor.id]: true }));
+                            }
+                          }}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-[#EBF2ED] text-[#2F4838] font-serif font-bold text-5xl">
+                          {doctor.name.replace(/^Dr\.\s*/i, '').charAt(0).toUpperCase()}
+                        </div>
+                      )}
                       {/* Department Tag */}
                       <div className="absolute bottom-2.5 left-2.5">
                         <span className="px-2.5 py-1 rounded-lg bg-[#1C2A21]/80 backdrop-blur-md text-white text-[10px] font-bold tracking-wide">

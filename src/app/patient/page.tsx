@@ -202,26 +202,64 @@ function PatientContent() {
     }
   }, [remainingSlots, selectedSlot]);
 
-  // Doctor avatar dynamic resolver
-  const getDoctorAvatar = (doc?: Doctor | null): string => {
-    if (!doc) return '/images/doctors/dr-jenkins.jpg';
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
+
+  // Doctor avatar dynamic resolver (returns null when no image is added so UI shows First Alphabet)
+  const getDoctorAvatar = (doc?: Doctor | null): string | null => {
+    if (!doc || failedAvatars[doc.id]) return null;
     if (
       doc.photoUrl &&
       (doc.photoUrl.startsWith('/') || doc.photoUrl.startsWith('http://') || doc.photoUrl.startsWith('https://'))
     ) {
       return doc.photoUrl;
     }
+    return null;
+  };
+
+  const getSeededLocalAvatar = (doc?: Doctor | null): string | null => {
+    if (!doc) return null;
     const text = `${doc.name || ''} ${doc.department || ''} ${doc.specialization || ''} ${doc.id || ''}`.toLowerCase();
-    if (text.includes('pediatric') || text.includes('child') || text.includes('chen') || text.includes('aung min')) {
+    if (text.includes('su su hlaing') || doc.id === '11111111-1111-1111-1111-111111111111') {
+      return '/images/doctors/dr-jenkins.jpg';
+    }
+    if (text.includes('pediatric') || text.includes('aung min') || doc.id === '22222222-2222-2222-2222-222222222222') {
       return '/images/doctors/dr-chen.jpg';
     }
-    if (text.includes('neuro') || text.includes('thazin') || text.includes('rostova')) {
+    if (text.includes('neuro') || text.includes('thazin') || doc.id === '33333333-3333-3333-3333-333333333333') {
       return '/images/doctors/dr-rostova.jpg';
     }
-    if (text.includes('ortho') || text.includes('trauma') || text.includes('surg') || text.includes('min thu')) {
+    if (text.includes('ortho') || text.includes('min thu') || doc.id === '44444444-4444-4444-4444-444444444444') {
       return '/images/doctors/dr-thant.jpg';
     }
-    return '/images/doctors/dr-jenkins.jpg';
+    return null;
+  };
+
+  const renderDoctorAvatar = (doc: Doctor) => {
+    const avatar = getDoctorAvatar(doc);
+    if (avatar) {
+      return (
+        <img
+          src={avatar}
+          alt={doc.name}
+          onError={(e) => {
+            const img = e.currentTarget;
+            const localFallback = getSeededLocalAvatar(doc);
+            if (localFallback && img.dataset.fallbackApplied !== '1') {
+              img.dataset.fallbackApplied = '1';
+              img.src = localFallback;
+            } else {
+              setFailedAvatars((prev) => ({ ...prev, [doc.id]: true }));
+            }
+          }}
+          className="w-12 h-12 rounded-xl object-cover shrink-0 border border-[#E0E7E1]"
+        />
+      );
+    }
+    return (
+      <div className="w-12 h-12 rounded-xl bg-[#EBF2ED] text-[#2F4838] flex items-center justify-center font-bold text-base shrink-0 border border-[#E0E7E1]">
+        {doc.name.replace(/^Dr\.\s*/i, '').charAt(0).toUpperCase()}
+      </div>
+    );
   };
 
   // Bill calculation using pure domain logic
@@ -528,7 +566,6 @@ active consultation token.
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     {displayedDoctors.map((doc) => {
                       const isSelected = selectedDoctorId === doc.id;
-                      const avatar = getDoctorAvatar(doc);
                       return (
                         <button
                           key={doc.id}
@@ -540,11 +577,7 @@ active consultation token.
                               : 'border-[#E0E7E1] bg-white hover:bg-[#F5F7F5] hover:border-[#CFDDD2]'
                           }`}
                         >
-                          <img
-                            src={avatar}
-                            alt={doc.name}
-                            className="w-12 h-12 rounded-xl object-cover shrink-0 border border-[#E0E7E1]"
-                          />
+                          {renderDoctorAvatar(doc)}
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-1">
                               <span className="text-[10px] font-bold text-[#5A7C65] uppercase tracking-wide truncate">
@@ -694,11 +727,7 @@ active consultation token.
 
                   {/* Doctor Info */}
                   <div className="flex items-center gap-3">
-                    <img
-                      src={getDoctorAvatar(selectedDoctor)}
-                      alt={selectedDoctor.name}
-                      className="w-12 h-12 rounded-xl object-cover border border-[#E0E7E1]"
-                    />
+                    {renderDoctorAvatar(selectedDoctor)}
                     <div>
                       <h4 className="font-bold text-sm text-[#1C2A21]">{selectedDoctor.name}</h4>
                       <p className="text-xs text-[#5A7C65] font-semibold">{selectedDoctor.department}</p>
@@ -1243,7 +1272,6 @@ active consultation token.
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {doctors.map((doc) => {
                   const isSelected = selectedDoctorId === doc.id;
-                  const avatar = getDoctorAvatar(doc);
                   return (
                     <button
                       key={doc.id}
@@ -1258,7 +1286,7 @@ active consultation token.
                           : 'border-[#E0E7E1] bg-white hover:bg-[#F5F7F5] hover:border-[#CFDDD2]'
                       }`}
                     >
-                      <img src={avatar} alt={doc.name} className="w-12 h-12 rounded-xl object-cover shrink-0 border border-[#E0E7E1]" />
+                      {renderDoctorAvatar(doc)}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[10px] font-bold text-[#5A7C65] uppercase tracking-wide truncate">{doc.department}</span>
