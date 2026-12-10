@@ -22,18 +22,37 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, L
 export default function ProfitLossPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [expenses, setExpenses] = useState<ClinicExpense[]>([]);
-  const [rangeType, setRangeType] = useState<FinancialRange>('month');
+  const [rangeType, setRangeType] = useState<FinancialRange | 'all'>('all');
 
   useEffect(() => {
-    Promise.all([fetchAppointments(), fetchExpenses()])
-      .then(([apts, exps]) => {
-        setAppointments(apts);
-        setExpenses(exps);
-      })
-      .catch(console.error);
+    const loadFinancials = () => {
+      Promise.all([fetchAppointments(), fetchExpenses()])
+        .then(([apts, exps]) => {
+          setAppointments(apts);
+          setExpenses(exps);
+        })
+        .catch(console.error);
+    };
+
+    loadFinancials();
+    window.addEventListener('opd_appointments_updated', loadFinancials);
+    const intervalId = setInterval(loadFinancials, 5000);
+    const bc = new BroadcastChannel('opd_channel');
+    bc.onmessage = (e) => {
+      if (e.data === 'opd_appointments_updated') loadFinancials();
+    };
+
+    return () => {
+      window.removeEventListener('opd_appointments_updated', loadFinancials);
+      clearInterval(intervalId);
+      bc.close();
+    };
   }, []);
 
   const dateRange = useMemo(() => {
+    if (rangeType === 'all') {
+      return { from: '1970-01-01', to: '2099-12-31' };
+    }
     return getDateRange(rangeType);
   }, [rangeType]);
 
@@ -107,7 +126,13 @@ export default function ProfitLossPage() {
           <div>
             <h1 className="text-2xl font-serif font-bold text-[#1C2A21]">Financials &amp; PnL</h1>
             <p className="text-xs text-[#617467]">
-              Date range: <span className="font-mono font-bold text-[#1C2A21]">{dateRange.from}</span> to <span className="font-mono font-bold text-[#1C2A21]">{dateRange.to}</span>
+              {rangeType === 'all' ? (
+                <span>Showing <span className="font-bold text-[#1C2A21]">All Time &amp; Upcoming</span> settled bookings</span>
+              ) : (
+                <>
+                  Date range: <span className="font-mono font-bold text-[#1C2A21]">{dateRange.from}</span> to <span className="font-mono font-bold text-[#1C2A21]">{dateRange.to}</span>
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -115,9 +140,10 @@ export default function ProfitLossPage() {
         <div className="flex items-center gap-3">
           <select
             value={rangeType}
-            onChange={(e) => setRangeType(e.target.value as FinancialRange)}
+            onChange={(e) => setRangeType(e.target.value as FinancialRange | 'all')}
             className="px-4 py-2.5 bg-white border border-[#E0E7E1] rounded-xl text-xs font-bold text-[#1C2A21] focus:ring-2 focus:ring-[#5A7C65]/20 focus:border-[#5A7C65] outline-none shadow-sm cursor-pointer hover:bg-[#F5F7F5] transition-colors"
           >
+            <option value="all">All Time (incl. Upcoming)</option>
             <option value="today">Today</option>
             <option value="week">This Week</option>
             <option value="month">This Month</option>
